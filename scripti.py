@@ -1,42 +1,52 @@
-import pandas as pd
+"""Un cœur rouge, avec derrière la courbe des rendez-vous acceptés selon chacun."""
+
+import numpy as np
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("base_prospect.csv", encoding="latin-1", dtype={"code_cr": "string", "dept": "string"})
 
-print(df.shape) # affiche le nombre de lignes puis le nombre de colonnes
-print(df[["code_cr", "dept", "effectif"]].head()) # affiche les 5 premières lignes de trois colonnes.
-print(df.dtypes) # affiche le type utilisé par pandas pour chaque colonne
-print(df.isna().sum()) # repère les valeurs manquantes reconnues par pandas, puis les compte colonne par colonne.
+def dessiner_coeur(rdv_par_personne, fichier=None):
+    """Trace un cœur rouge par-dessus la courbe des rendez-vous acceptés.
 
-print("")
-print("------------------------------------------------------------------------------------------------")
-print("")
+    rdv_par_personne : dictionnaire {nom: pourcentage de rdv acceptés}
+    fichier : chemin d'un fichier image où enregistrer la figure (facultatif)
+    """
+    fig, ax_courbe = plt.subplots(figsize=(10, 7))
 
-for nom in df.columns:
-    valeurs = df[nom].dropna().unique() # sélectionne la colonne, Sans les valeurs manquantes, puis récupère une seule fois chaque valeur présente.
-    print(nom, "|", len(valeurs), "valeurs distinctes | exemples", valeurs[:5].tolist())
+    # 1. Derrière : la courbe des rdv acceptés
+    noms = list(rdv_par_personne)
+    valeurs = list(rdv_par_personne.values())
+    ax_courbe.plot(noms, valeurs, marker="o", color="tab:blue", linewidth=2, alpha=0.6)
+    for nom, valeur in zip(noms, valeurs):
+        ax_courbe.annotate(f"{valeur:+d} %", (nom, valeur), textcoords="offset points",
+                           xytext=(0, 10), ha="center", color="tab:blue", fontsize=11)
+    ax_courbe.axhline(0, color="grey", linewidth=0.8)
+    ax_courbe.set_ylabel("Rendez-vous acceptés (%)")
+    ax_courbe.set_title("Rendez-vous acceptés selon chacun")
 
-export_depasse_total = df["ca_export_FK"] > df["ca_total_FL"]
-print("Lignes où le CA export dépasse le CA total", export_depasse_total.sum())
-print("Lignes dans la classe de risque 1-6", (df["risque"] == "1-6").sum())
+    # 2. Devant : le cœur, sur un second repère transparent posé exactement au même endroit
+    ax_coeur = fig.add_axes(ax_courbe.get_position(), frameon=False)
+    t = np.linspace(0, 2 * np.pi, 1000)
+    x = 16 * np.sin(t) ** 3
+    y = 13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)
+    ax_coeur.fill(x, y, color="red", alpha=0.25)
+    ax_coeur.plot(x, y, color="red", linewidth=4)
+    ax_coeur.set_xlim(-25, 25)
+    ax_coeur.set_ylim(-22, 18)
+    ax_coeur.set_aspect("equal")
+    ax_coeur.axis("off")
 
-print("")
-print("------------------------------------------------------------------------------------------------")
-print("")
+    if fichier:
+        fig.savefig(fichier, dpi=150, bbox_inches="tight")
+    plt.show()
 
-# Distribution des variables
 
-# 1/18 code_cr
-
-code_cr = df["code_cr"]
-effectifs_cr = code_cr.value_counts()
-print(effectifs_cr)
-print("Mode", code_cr.mode().tolist())
-print("Valeurs manquantes", code_cr.isna().sum())
-
-effectifs_cr.plot.bar(rot=0)
-plt.title("Nombre de prospects par caisse régionale")
-plt.xlabel("Code de la caisse")
-plt.ylabel("Nombre de prospects")
-plt.savefig("barres_code_cr.png", dpi=150, bbox_inches="tight")
-plt.close()
+if __name__ == "__main__":
+    rdv = {
+        "Hugo": 100,
+        "Marius": -2,
+        "Claire": 1000,
+        "Léa": -89,
+        "Labatut": 300,
+        "Tronço": 50,
+    }
+    dessiner_coeur(rdv, fichier="coeur_rdv.png")
